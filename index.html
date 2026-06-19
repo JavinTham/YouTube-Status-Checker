@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube Status Checker</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23dc2626'/><polygon points='12,9 24,16 12,23' fill='white'/></svg>" />
+  <style>
+    :root {
+      --bg: #f7f7f5; --bg2: #ffffff; --bg3: #f0efe9;
+      --border: #e2e0d8; --border2: #ccc9be;
+      --text: #1a1a18; --text2: #6b6960; --text3: #9b9890;
+      --accent: #dc2626; --accent-bg: #fef2f2;
+      --input-bg: #ffffff; --btn-hover: #f3f2ee;
+      --primary-bg: #dc2626; --primary-text: #ffffff; --primary-hover: #b91c1c;
+      --tag-bg: #fef2f2; --tag-text: #991b1b; --tag-border: #fecaca;
+      --progress-bg: #e5e7eb;
+
+      --ok-bg: #f0fdf4; --ok-text: #15803d; --ok-border: #86efac;
+      --dead-bg: #fef2f2; --dead-text: #dc2626; --dead-border: #fca5a5;
+      --warn-bg: #fffbeb; --warn-text: #92400e; --warn-border: #fde68a;
+      --grey-bg: #f9fafb; --grey-text: #6b7280; --grey-border: #d1d5db;
+      --info-bg: #eff6ff; --info-text: #1d4ed8; --info-border: #bfdbfe;
+    }
+    [data-theme="dark"] {
+      --bg: #141413; --bg2: #1e1e1c; --bg3: #242422;
+      --border: #2e2e2b; --border2: #3d3d39;
+      --text: #e8e6df; --text2: #9b9890; --text3: #6b6960;
+      --accent: #f87171; --accent-bg: #2d0a0a;
+      --input-bg: #1e1e1c; --btn-hover: #2a2a27;
+      --primary-bg: #dc2626; --primary-text: #ffffff; --primary-hover: #ef4444;
+      --tag-bg: #2d0a0a; --tag-text: #fca5a5; --tag-border: #7f1d1d;
+      --progress-bg: #2e2e2b;
+
+      --ok-bg: #052e16; --ok-text: #4ade80; --ok-border: #166534;
+      --dead-bg: #2d0a0a; --dead-text: #f87171; --dead-border: #7f1d1d;
+      --warn-bg: #1c1a0e; --warn-text: #fcd34d; --warn-border: #78580a;
+      --grey-bg: #1e1e1c; --grey-text: #6b6960; --grey-border: #3d3d39;
+      --info-bg: #0c1a3a; --info-text: #93c5fd; --info-border: #1e3a8a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 2rem 3rem; transition: background 0.2s, color 0.2s; }
+    .app-wrapper { max-width: 1100px; margin: 0 auto; }
+
+    /* Header */
+    .app-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.75rem; gap: 1rem; }
+    .app-title { font-size: 22px; font-weight: 600; letter-spacing: -0.3px; }
+    .app-subtitle { font-size: 13px; color: var(--text2); margin-top: 4px; line-height: 1.5; }
+    .format-tags { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+    .format-tag { font-size: 11px; font-weight: 500; padding: 2px 9px; border-radius: 20px; background: var(--tag-bg); color: var(--tag-text); border: 1px solid var(--tag-border); }
+
+    .theme-toggle { display: flex; gap: 2px; background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 3px; flex-shrink: 0; }
+    .theme-btn { font-size: 12px; padding: 4px 10px; border: none; border-radius: 6px; background: transparent; color: var(--text2); cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+    .theme-btn.active { background: var(--bg2); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .theme-btn:hover:not(.active) { color: var(--text); }
+
+    /* Layout */
+    .layout { display: flex; gap: 1.5rem; align-items: flex-start; }
+    .main-panel { flex: 1; min-width: 0; }
+    .side-panel { width: 300px; flex-shrink: 0; display: flex; flex-direction: column; gap: 1rem; }
+
+    /* Card */
+    .card { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
+    .card:last-child { margin-bottom: 0; }
+    .card-title { font-size: 11px; font-weight: 600; color: var(--text3); margin-bottom: 0.85rem; text-transform: uppercase; letter-spacing: 0.7px; }
+
+    /* Input area */
+    .textarea-wrap { position: relative; }
+    textarea {
+      width: 100%; min-height: 160px; padding: 12px; font-size: 13px; font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      background: var(--input-bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; resize: vertical; outline: none; line-height: 1.6;
+      transition: border 0.15s, box-shadow 0.15s;
+    }
+    textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+    textarea::placeholder { color: var(--text3); }
+    .url-count-badge { position: absolute; bottom: 10px; right: 26px; font-size: 11px; color: var(--text3); background: var(--bg3); padding: 2px 8px; border-radius: 10px; pointer-events: none; }
+
+    /* Buttons */
+    .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+    .btn { font-size: 13px; padding: 8px 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg2); color: var(--text); cursor: pointer; transition: all 0.15s; font-weight: 500; }
+    .btn:hover:not(:disabled) { background: var(--btn-hover); border-color: var(--border2); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary { background: var(--primary-bg); color: var(--primary-text); border-color: var(--primary-bg); }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .btn-export { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-border); }
+    .btn-export:hover:not(:disabled) { opacity: 0.85; }
+
+    /* Ctrl group */
+    .ctrl-group { display: flex; align-items: center; gap: 6px; }
+    .ctrl-label { font-size: 12px; color: var(--text2); white-space: nowrap; }
+    .ctrl-input { font-size: 13px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 7px; background: var(--input-bg); color: var(--text); width: 60px; text-align: center; outline: none; transition: border 0.15s, box-shadow 0.15s; }
+    .ctrl-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+    .ctrl-spacer { flex: 1; }
+
+    /* Stats */
+    .stats-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 1rem; }
+    .stat-card { background: var(--bg3); border-radius: 8px; padding: 9px 10px; }
+    .stat-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 3px; }
+    .stat-val { font-size: 20px; font-weight: 600; }
+
+    /* Progress */
+    .progress-wrap { margin-bottom: 1rem; }
+    .progress-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--text2); margin-bottom: 5px; }
+    .progress-bar { height: 4px; background: var(--progress-bg); border-radius: 2px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.25s ease; width: 0%; }
+
+    /* Results table */
+    .results-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.6px; padding: 7px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: var(--bg3); }
+    .td-num { color: var(--text3); font-size: 11px; width: 36px; }
+    .td-url { font-family: 'SF Mono','Fira Code','Consolas',monospace; font-size: 11px; }
+    .td-url a { color: var(--accent); text-decoration: none; }
+    .td-url a:hover { text-decoration: underline; }
+    .td-title { font-size: 12px; max-width: 240px; }
+    .td-channel { font-size: 12px; color: var(--text2); }
+
+    /* Status badges */
+    .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 20px; white-space: nowrap; }
+    .badge-ok      { background: var(--ok-bg);   color: var(--ok-text);   border: 1px solid var(--ok-border); }
+    .badge-dead    { background: var(--dead-bg);  color: var(--dead-text); border: 1px solid var(--dead-border); }
+    .badge-copy    { background: var(--warn-bg);  color: var(--warn-text); border: 1px solid var(--warn-border); }
+    .badge-private { background: var(--info-bg);  color: var(--info-text); border: 1px solid var(--info-border); }
+    .badge-unknown { background: var(--grey-bg);  color: var(--grey-text); border: 1px solid var(--grey-border); }
+    .badge-pending { background: var(--grey-bg);  color: var(--grey-text); border: 1px solid var(--grey-border); opacity: 0.6; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+    /* Side panel */
+    .side-label { font-size: 12px; color: var(--text2); line-height: 1.65; }
+    .legend-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .legend-desc { font-size: 12px; color: var(--text2); }
+
+    /* Notice banner */
+    .notice { display: flex; gap: 8px; align-items: flex-start; background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: 8px; padding: 9px 12px; margin-bottom: 1rem; }
+    .notice-icon { font-size: 13px; flex-shrink: 0; margin-top: 1px; }
+    .notice-text { font-size: 12px; color: var(--warn-text); line-height: 1.6; }
+
+    .hidden { display: none !important; }
+
+    /* Filter badge buttons */
+    .filter-badge { cursor: pointer; transition: opacity 0.15s, box-shadow 0.15s; opacity: 0.55; border: 1px solid transparent; }
+    .filter-badge:hover { opacity: 0.8; }
+    .filter-badge.active { opacity: 1; box-shadow: 0 0 0 2px var(--bg2), 0 0 0 4px currentColor; }
+  </style>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <!-- Header -->
+  <div class="app-header">
+    <div>
+      <div class="app-title">YouTube Status Checker</div>
+      <div class="app-subtitle">Paste up to 500 YouTube URLs to check whether each video is still available.</div>
+      <div class="format-tags">
+        <span class="format-tag">youtube.com/watch?v=</span>
+        <span class="format-tag">youtu.be/</span>
+        <span class="format-tag">Up to 500 URLs</span>
+      </div>
+    </div>
+    <div class="theme-toggle">
+      <button class="theme-btn active" onclick="setTheme('auto',this)">Auto</button>
+      <button class="theme-btn" onclick="setTheme('light',this)">Light</button>
+      <button class="theme-btn" onclick="setTheme('dark',this)">Dark</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="main-panel">
+
+      <!-- Input card -->
+      <div class="card" id="input-card">
+        <div class="card-title">Paste YouTube URLs</div>
+        <div class="notice">
+          <span class="notice-icon">ℹ️</span>
+          <span class="notice-text">
+            Checks each URL and classifies it as <span class="badge badge-ok" style="vertical-align:middle;font-size:10px;padding:2px 7px;"><span class="dot"></span>Available</span> (with title &amp; channel) or <span class="badge badge-dead" style="vertical-align:middle;font-size:10px;padding:2px 7px;"><span class="dot"></span>Unavailable</span>. A YouTube Data API v3 key makes checking large lists significantly faster — 50 URLs per request instead of 1 — but does not change what information is returned.
+          </span>
+        </div>
+
+        <div class="textarea-wrap">
+          <textarea id="url-input" placeholder="Paste one YouTube URL per line, e.g.:&#10;https://www.youtube.com/watch?v=ALIyjj6fWyM&#10;https://youtu.be/dQw4w9WgXcQ&#10;&#10;Accepts youtube.com/watch?v= and youtu.be/ formats." oninput="onInputChange()"></textarea>
+          <span class="url-count-badge" id="url-count">0 URLs</span>
+        </div>
+
+        <div class="btn-row" style="margin-top:12px;">
+          <div class="ctrl-group">
+            <span class="ctrl-label">YT API key (optional)</span>
+            <input type="password" id="api-key-input" class="ctrl-input" placeholder="AIza…" style="width:180px;text-align:left;font-family:monospace;font-size:12px;" value="" oninput="onKeyChange()" />
+            <button class="btn" style="padding:5px 9px;font-size:12px;" onclick="toggleKeyVisibility()" title="Show / hide key">👁</button>
+          </div>
+		  <!-- Usable key: AIzaSyABsxVmQS1L1p0imoYndZyuWmpZMRoVoSg -->
+          <div class="ctrl-group" id="concurrency-group" title="How many URLs to check in parallel. Only applies without an API key — the API path already batches 50 at once.">
+            <span class="ctrl-label">Concurrency</span>
+            <input type="number" class="ctrl-input" id="concurrency" value="5" min="1" max="20" />
+          </div>
+          <div class="ctrl-spacer"></div>
+          <button class="btn btn-primary" id="btn-run" onclick="startCheck()" disabled>▶ Check URLs</button>
+        </div>
+      </div>
+
+      <!-- Results card (hidden until run) -->
+      <div class="card hidden" id="results-card">
+
+        <!-- Stats -->
+        <div class="stats-row">
+          <div class="stat-card"><div class="stat-label">Total</div><div class="stat-val" id="s-total" style="color:var(--text)">0</div></div>
+          <div class="stat-card"><div class="stat-label">Available</div><div class="stat-val" id="s-ok" style="color:var(--ok-text)">0</div></div>
+          <div class="stat-card"><div class="stat-label">Unavailable</div><div class="stat-val" id="s-dead" style="color:var(--dead-text)">0</div></div>
+          <div class="stat-card"><div class="stat-label">Unknown</div><div class="stat-val" id="s-unk" style="color:var(--grey-text)">0</div></div>
+          <div class="stat-card"><div class="stat-label">Done</div><div class="stat-val" id="s-done" style="color:var(--text2)">0</div></div>
+        </div>
+
+        <!-- Progress -->
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <span id="progress-label">Running…</span>
+            <span id="progress-pct">0%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+        </div>
+
+        <!-- Controls -->
+        <div class="btn-row" style="margin-bottom:1rem;">
+          <button class="btn" id="btn-stop" onclick="stopCheck()">■ Stop</button>
+          <button class="btn" onclick="resetTool()">↩ Start over</button>
+          <div class="ctrl-spacer"></div>
+          <span class="badge badge-unknown filter-badge active" id="f-all" onclick="filterTable('all')" style="cursor:pointer;padding:5px 11px;font-size:12px;">All</span>
+          <span class="badge badge-ok filter-badge" id="f-available" onclick="filterTable('available')" style="cursor:pointer;padding:5px 11px;font-size:12px;"><span class="dot"></span>Available</span>
+          <span class="badge badge-dead filter-badge" id="f-unavailable" onclick="filterTable('unavailable')" style="cursor:pointer;padding:5px 11px;font-size:12px;"><span class="dot"></span>Unavailable</span>
+          <span class="badge badge-unknown filter-badge" id="f-unknown" onclick="filterTable('unknown')" style="cursor:pointer;padding:5px 11px;font-size:12px;"><span class="dot"></span>Unknown</span>
+          <button class="btn btn-export" id="btn-export" onclick="exportCSV()" disabled>↓ Export CSV</button>
+        </div>
+
+        <div class="results-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Status</th>
+                <th>Video ID</th>
+                <th>Title / Channel</th>
+              </tr>
+            </thead>
+            <tbody id="results-body"></tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Side panel -->
+    <div class="side-panel">
+      <div class="card">
+        <div class="card-title">Status legend</div>
+        <div class="legend-row"><span class="badge badge-ok"><span class="dot"></span>Available</span><span class="legend-desc">Video plays normally</span></div>
+        <div class="legend-row"><span class="badge badge-dead"><span class="dot"></span>Unavailable</span><span class="legend-desc">Gone — deleted, private, or taken down. Reason is indistinguishable without page scraping.</span></div>
+        <div class="legend-row"><span class="badge badge-unknown"><span class="dot"></span>Unknown</span><span class="legend-desc">Network or API error during check</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">YouTube Data API key</div>
+        <p class="side-label">Optional — for speed only. Without a key, each URL is checked individually via oEmbed. With a key, 50 URLs are checked per request, making it ~10× faster on large lists.<br><br>Both paths return the same results: title &amp; channel for available videos, and no detail for unavailable ones.<br><br>Get a free key at <a href="https://console.cloud.google.com/" target="_blank" style="color:var(--accent);">Google Cloud Console</a> → Enable <em>YouTube Data API v3</em> → Create credentials → API key.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">How it works</div>
+        <p class="side-label">
+          <strong>Without API key:</strong> Each URL hits the oEmbed endpoint individually, in parallel (concurrency setting). Available videos return title + channel.<br><br>
+          <strong>With API key:</strong> URLs are batched 50 at a time across multiple parallel requests. Same results, much faster for large lists.
+        </p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── Theme ──────────────────────────────────────────────────
+let currentTheme = 'auto';
+function setTheme(mode, btn) {
+  currentTheme = mode;
+  const dark = mode === 'auto' ? window.matchMedia('(prefers-color-scheme: dark)').matches : mode === 'dark';
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+  if (currentTheme === 'auto') document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light');
+});
+(function() {
+  document.documentElement.setAttribute('data-theme',
+    window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+})();
+
+// ── URL parsing ────────────────────────────────────────────
+function extractVideoId(raw) {
+  raw = raw.trim();
+  // youtu.be/XXXXXXXXXXX
+  let m = raw.match(/youtu\.be\/([\w-]{11})/);
+  if (m) return m[1];
+  // youtube.com/watch?v=XXXXXXXXXXX
+  m = raw.match(/[?&]v=([\w-]{11})/);
+  if (m) return m[1];
+  // youtube.com/shorts/XXXXXXXXXXX
+  m = raw.match(/\/shorts\/([\w-]{11})/);
+  if (m) return m[1];
+  // youtube.com/embed/XXXXXXXXXXX
+  m = raw.match(/\/embed\/([\w-]{11})/);
+  if (m) return m[1];
+  return null;
+}
+
+function parseURLs(text) {
+  const lines = text.split(/\n/).map(l => l.trim()).filter(Boolean);
+  const seen = new Set();
+  const results = [];
+  for (const line of lines) {
+    const id = extractVideoId(line);
+    if (id && !seen.has(id)) {
+      seen.add(id);
+      results.push({ id, url: `https://www.youtube.com/watch?v=${id}` });
+    }
+  }
+  return results;
+}
+
+function onInputChange() {
+  const urls = parseURLs(document.getElementById('url-input').value);
+  document.getElementById('url-count').textContent = `${urls.length} URL${urls.length !== 1 ? 's' : ''}`;
+  document.getElementById('btn-run').disabled = urls.length === 0;
+}
+
+// ── State ──────────────────────────────────────────────────
+let videos = [];       // { id, url, status, reason, title, channel }
+let shouldStop = false;
+let stats = { ok: 0, dead: 0, unk: 0, done: 0 };
+
+const $ = id => document.getElementById(id);
+
+// ── oEmbed check (no API key) ──────────────────────────────
+async function checkViaOembed(vid) {
+  const url = `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${vid}&format=json`;
+  try {
+    const r = await fetch(url);
+    if (r.ok) {
+      const data = await r.json();
+      return { status: 'available', reason: 'Available', title: data.title || '', channel: data.author_name || '' };
+    } else if (r.status === 401 || r.status === 403) {
+      return { status: 'unavailable', reason: 'Unavailable (add YT API key for details)', title: '', channel: '' };
+    } else if (r.status === 404) {
+      return { status: 'unavailable', reason: 'Not found / deleted', title: '', channel: '' };
+    } else {
+      return { status: 'unknown', reason: `HTTP ${r.status}`, title: '', channel: '' };
+    }
+  } catch (e) {
+    return { status: 'unknown', reason: `Network error: ${e.message}`, title: '', channel: '' };
+  }
+}
+
+// ── YouTube Data API v3 batch check ───────────────────────
+// With API key we can distinguish:
+//   • Available  — present, privacyStatus = public/unlisted
+//   • Private    — present, privacyStatus = private
+//   • Copyright  — present, regionRestriction.blocked
+//   • Removed    — absent from response (uploader deleted OR copyright takedown)
+//                  We cannot distinguish these two without page scraping, so both → Removed
+// ── YouTube Data API v3 batch check ───────────────────────
+// The API (with key only, no OAuth) does NOT return private, removed, or
+// copyright-taken-down videos — they are all simply absent from the response.
+// So with an API key we get: Available (with title/channel) or Unavailable.
+// The benefit over oEmbed is speed (50 per request) and title/channel data.
+async function checkBatchViaAPI(videoIds, apiKey) {
+  const key = encodeURIComponent(apiKey);
+  const r = await fetch(
+    `https://www.googleapis.com/youtube/v3/videos?id=${videoIds.join(',')}&part=snippet,status,contentDetails&key=${key}`
+  );
+  if (!r.ok) {
+    const err = await r.text();
+    throw new Error(`YT API ${r.status}: ${err.slice(0, 200)}`);
+  }
+  const data = await r.json();
+
+  const results = {};
+  for (const item of (data.items || [])) {
+    const id      = item.id;
+    const privacy = item.status?.privacyStatus || '';
+    const region  = item.contentDetails?.regionRestriction;
+    const title   = item.snippet?.title || '';
+    const channel = item.snippet?.channelTitle || '';
+
+    if (privacy === 'private') {
+      // Only reachable with OAuth as the video owner — with API key alone,
+      // private videos are absent. Kept here for future-proofing.
+      results[id] = { status: 'unavailable', title, channel };
+    } else if (region?.blocked?.length) {
+      results[id] = { status: 'unavailable', title, channel };
+    } else {
+      results[id] = { status: 'available', title, channel };
+    }
+  }
+
+  // Absent = gone for any reason (deleted / private / copyright) — indistinguishable
+  for (const id of videoIds) {
+    if (!results[id]) {
+      results[id] = { status: 'unavailable', title: '', channel: '' };
+    }
+  }
+
+  return results;
+}
+
+// ── Main runner ────────────────────────────────────────────
+async function startCheck() {
+  const urls = parseURLs($('url-input').value);
+  if (!urls.length) return;
+
+  const apiKey = $('api-key-input').value.trim();
+  const concurrency = Math.max(1, Math.min(20, parseInt($('concurrency').value) || 5));
+
+  videos = urls.map((u, i) => ({ ...u, status: 'pending', reason: '', title: '', channel: '' }));
+  stats = { ok: 0, dead: 0, unk: 0, done: 0 };
+  shouldStop = false;
+
+  $('s-total').textContent = videos.length;
+  $('s-ok').textContent = '0'; $('s-dead').textContent = '0';
+  $('s-unk').textContent = '0'; $('s-done').textContent = '0';
+  $('progress-fill').style.width = '0%'; $('progress-pct').textContent = '0%';
+  $('progress-label').textContent = 'Running…';
+
+  // Build table rows (all pending)
+  const tbody = $('results-body');
+  tbody.innerHTML = '';
+  for (let i = 0; i < videos.length; i++) {
+    const tr = document.createElement('tr');
+    tr.id = `row-${i}`;
+    tr.dataset.status = 'pending';
+    const shortId = videos[i].id;
+    tr.innerHTML = `
+      <td class="td-num">${i + 1}</td>
+      <td><span class="badge badge-pending"><span class="dot"></span>Checking…</span></td>
+      <td class="td-url"><a href="${videos[i].url}" target="_blank">${shortId}</a></td>
+      <td class="td-title" style="color:var(--text3)">—</td>
+    `;
+    tbody.appendChild(tr);
+  }
+
+  $('input-card').classList.add('hidden');
+  $('results-card').classList.remove('hidden');
+  $('btn-run').disabled = true;
+  $('btn-export').disabled = true;
+
+  if (apiKey) {
+    await runWithAPIKey(apiKey);
+  } else {
+    await runWithOembed(concurrency);
+  }
+
+  $('btn-stop').disabled = true;
+  $('btn-export').disabled = false;
+  $('progress-label').textContent = `Complete — ${stats.ok} available, ${stats.dead} unavailable, ${stats.unk} unknown`;
+}
+
+async function runWithOembed(concurrency) {
+  let idx = 0;
+  const total = videos.length;
+  async function worker() {
+    while (idx < total && !shouldStop) {
+      const i = idx++;
+      applyResult(i, await checkViaOembed(videos[i].id));
+    }
+  }
+  await Promise.all(Array.from({ length: concurrency }, () => worker()));
+}
+
+async function runWithAPIKey(apiKey) {
+  const batchSize = 50;
+  const batchConcurrency = 3; // parallel batch requests at a time
+  const batches = [];
+  for (let i = 0; i < videos.length; i += batchSize) {
+    batches.push(videos.slice(i, i + batchSize).map((v, j) => ({ v, i: i + j })));
+  }
+
+  let batchIdx = 0;
+  async function worker() {
+    while (batchIdx < batches.length && !shouldStop) {
+      const batch = batches[batchIdx++];
+      const ids = batch.map(b => b.v.id);
+      try {
+        const resultMap = await checkBatchViaAPI(ids, apiKey);
+        for (const { v, i } of batch) {
+          applyResult(i, resultMap[v.id] || { status: 'unknown', title: '', channel: '' });
+        }
+      } catch (e) {
+        // API error — fall back to oEmbed for this batch
+        for (const { v, i } of batch) {
+          applyResult(i, await checkViaOembed(v.id));
+        }
+      }
+    }
+  }
+
+  await Promise.all(Array.from({ length: batchConcurrency }, () => worker()));
+}
+
+function applyResult(i, result) {
+  videos[i] = { ...videos[i], ...result };
+  stats.done++;
+  if (result.status === 'available') stats.ok++;
+  else if (['unavailable','removed','private','copyright'].includes(result.status)) stats.dead++;
+  else stats.unk++;
+  updateStats();
+  updateRow(i, result);
+}
+
+function updateStats() {
+  $('s-ok').textContent = stats.ok;
+  $('s-dead').textContent = stats.dead;
+  $('s-unk').textContent = stats.unk;
+  $('s-done').textContent = stats.done;
+  const pct = videos.length ? Math.round((stats.done / videos.length) * 100) : 0;
+  $('progress-fill').style.width = pct + '%';
+  $('progress-pct').textContent = pct + '%';
+}
+
+function badgeFor(status) {
+  const map = {
+    available:   `<span class="badge badge-ok"><span class="dot"></span>Available</span>`,
+    unavailable: `<span class="badge badge-dead"><span class="dot"></span>Unavailable</span>`,
+    removed:     `<span class="badge badge-dead"><span class="dot"></span>Removed</span>`,
+    copyright:   `<span class="badge badge-copy"><span class="dot"></span>Copyright</span>`,
+    private:     `<span class="badge badge-private"><span class="dot"></span>Private</span>`,
+    unknown:     `<span class="badge badge-unknown"><span class="dot"></span>Unknown</span>`,
+  };
+  return map[status] || map.unknown;
+}
+
+function updateRow(i, result) {
+  const tr = $(`row-${i}`);
+  if (!tr) return;
+  tr.dataset.status = result.status;
+  const titleCell = result.title
+    ? `<span style="color:var(--text)">${escHtml(result.title)}</span>${result.channel ? `<br><span style="font-size:11px;color:var(--text3)">${escHtml(result.channel)}</span>` : ''}`
+    : `<span style="color:var(--text3)">—</span>`;
+  tr.cells[1].innerHTML = badgeFor(result.status);
+  tr.cells[3].innerHTML = titleCell;
+}
+
+function stopCheck() {
+  shouldStop = true;
+  $('btn-stop').disabled = true;
+  $('btn-export').disabled = false;
+  $('progress-label').textContent = 'Stopped';
+}
+
+// ── Filter ──────────────────────────────────────────────────
+let activeFilter = 'all';
+function filterTable(f) {
+  activeFilter = f;
+  ['all','available','unavailable','unknown'].forEach(id => {
+    const el = $(`f-${id}`);
+    if (el) el.classList.toggle('active', id === f);
+  });
+  document.querySelectorAll('#results-body tr').forEach(tr => {
+    const s = tr.dataset.status;
+    let show = f === 'all'
+      || (f === 'available'   && s === 'available')
+      || (f === 'unavailable' && s === 'unavailable')
+      || (f === 'unknown'     && (s === 'unknown' || s === 'pending'));
+    tr.style.display = show ? '' : 'none';
+  });
+}
+
+// ── Export CSV ──────────────────────────────────────────────
+function exportCSV() {
+  const rows = [['#', 'Video ID', 'URL', 'Status', 'Reason', 'Title', 'Channel']];
+  videos.forEach((v, i) => {
+    rows.push([i + 1, v.id, v.url, v.status, v.reason, v.title, v.channel]);
+  });
+  const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'youtube_status_check.csv';
+  a.click();
+}
+
+// ── Reset ────────────────────────────────────────────────────
+function resetTool() {
+  videos = []; stats = { ok: 0, dead: 0, unk: 0, done: 0 };
+  $('results-body').innerHTML = '';
+  $('results-card').classList.add('hidden');
+  $('input-card').classList.remove('hidden');
+  $('btn-run').disabled = true;
+  $('btn-export').disabled = true;
+  $('btn-stop').disabled = false;
+  $('url-input').value = '';
+  $('url-count').textContent = '0 URLs';
+  $('progress-fill').style.width = '0%';
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function toggleKeyVisibility() {
+  const el = $('api-key-input');
+  el.type = el.type === 'password' ? 'text' : 'password';
+}
+
+function onKeyChange() {
+  const hasKey = $('api-key-input').value.trim().length > 0;
+  $('concurrency-group').style.display = hasKey ? 'none' : '';
+}
+
+window.addEventListener('DOMContentLoaded', onKeyChange);
+</script>
+</body>
+</html>
